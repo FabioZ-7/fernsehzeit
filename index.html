@@ -22,6 +22,8 @@ const FIREBASE_CONFIG = {
 };
 // Die E-Mail, mit der du dich als Admin anmeldest:
 const ADMIN_EMAIL = "zimmsfa@icloud.com";
+// Push-Benachrichtigung bei neuer Anfrage (App "ntfy" abonniert dieses Thema). Leer lassen = aus.
+const NTFY_TOPIC = "fernsehzeit-d75f437dbd6dfb193f62fb75";
 </script>
 <!-- ============================================================ -->
 
@@ -323,6 +325,18 @@ $('logout').addEventListener('click',async()=>{
 });
 
 // ---------- Buchen ----------
+function notifyAdmin(r,clash){
+  if(!NTFY_TOPIC||admin)return;
+  try{
+    fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({
+      topic:NTFY_TOPIC,
+      title:'Neue Anfrage von '+r.nm,
+      message:dayLabel(r.d)+' · '+fmt(r.s)+' – '+fmt(r.e)+' Uhr'+(r.n?'\n„'+r.n+'“':'')+(clash?'\n⚠️ Überschneidung':''),
+      tags:['tv'],
+      click:location.href.split('#')[0].split('?')[0]
+    })}).catch(function(){});
+  }catch(e){}
+}
 async function sendRequest(){
   const m=$('fmsg');m.className='msg err';
   if(!db||!famCode||!me){m.textContent='Bitte zuerst anmelden.';return}
@@ -335,6 +349,7 @@ async function sendRequest(){
   $('send').disabled=true;m.className='msg';m.textContent='Wird gesendet …';
   try{
     await col('req').add(r);
+    notifyAdmin(r,c.length>0);
     $('n').value='';
     if(c.length){m.className='msg warn';m.textContent='Gesendet. Achtung: überschneidet sich mit '+c.map(nm).join(', ')+'. Der Admin entscheidet.'}
     else{m.className='msg ok';m.textContent='Gesendet. Du siehst hier, sobald der Admin entschieden hat.'}
