@@ -48,8 +48,11 @@ h2:first-child{margin-top:4px}
 .card{background:var(--card);border-radius:8px;padding:16px;margin-bottom:10px}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 input,select{width:100%;font:16px Inter,sans-serif;padding:12px;border:1px solid transparent;border-radius:4px;background:var(--card2);color:var(--ink);min-height:48px}
+select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:calc(100% - 17px) 21px,calc(100% - 12px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
 input:focus,select:focus{border-color:var(--mute);outline:0}
 input::placeholder{color:#777}
+.tm{display:flex;gap:6px;align-items:center}
+.tm span{font-weight:700;color:var(--mute)}
 .presets{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 14px}
 .presets button{font:500 14px Inter,sans-serif;border:1px solid var(--line);background:none;color:var(--ink);border-radius:4px;padding:8px 12px;min-height:40px;cursor:pointer}
 .presets button[aria-pressed=true]{background:#fff;border-color:#fff;color:#000}
@@ -85,7 +88,7 @@ select:focus-visible,.presets button:focus-visible,input:focus-visible,button:fo
 .track .hr{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
 .blk{position:absolute;top:6px;bottom:6px;border-radius:3px;font-size:12px;font-weight:700;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .blk.ok{background:var(--acc);color:#fff}
-.blk.wait{background:color-mix(in srgb,var(--warn) 18%,transparent);border:1px solid var(--warn);color:var(--ink)}
+.blk.wait{background:rgba(245,166,35,.18);border:1px solid var(--warn);color:var(--ink)}
 .scale{position:relative;height:18px;font-size:12px;color:var(--mute)}
 .scale span{position:absolute;transform:translateX(-50%)}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:14px;flex-wrap:wrap}
@@ -131,14 +134,14 @@ select:focus-visible,.presets button:focus-visible,input:focus-visible,button:fo
   <section id="v-book" hidden>
     <h2>Neue Anfrage</h2>
     <form class="card" id="form">
-      <div class="f"><label for="d">Tag</label><input type="date" id="d" required></div>
+      <div class="f"><label for="d">Tag</label><select id="d"></select></div>
       <div class="row">
-        <div><label for="s">Von</label><input type="time" id="s" value="20:00" required></div>
+        <div><label for="sh">Von (Uhrzeit)</label><div class="tm"><select id="sh" aria-label="Stunde"></select><span>:</span><select id="sm" aria-label="Minute"></select></div></div>
         <div><label for="dur">Wie lange etwa?</label><select id="dur"></select></div>
       </div>
       <div class="presets" id="presets"></div>
       <div class="end" id="end"></div>
-      <div class="f"><label for="n">Was schaust du? (optional)</label><input id="n" maxlength="80" placeholder="z. B. Serie, Folge 3–4"></div>
+      <div class="f"><label for="n">Was schaust du? (optional)</label><input id="n" maxlength="80" placeholder="z. B. Serie, Folge 3–4" enterkeyhint="done"></div>
       <button class="btn wide" id="send" type="submit">Anfrage senden</button>
       <div class="msg" id="fmsg"></div>
     </form>
@@ -168,7 +171,6 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const addDays=(iso,k)=>{const [y,m,d]=iso.split('-').map(Number);const x=new Date(y,m-1,d+k);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
 const dayNo=iso=>{const [y,m,d]=iso.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
-const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const fmt=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dayLabel=iso=>{const [y,m,d]=iso.split('-').map(Number);const w=WD[new Date(y,m-1,d).getDay()];const t=today();return (iso===t?'Heute':iso===addDays(t,1)?'Morgen':w)+', '+d+'.'+m+'.'};
@@ -178,7 +180,17 @@ const normCode=c=>c.trim().toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9ä
 let auth=null,db=null,me=null,admin=false,famCode=null,myName='';
 let reqs=[],decs={},loaded={r:false,d:false},unsubs=[];
 
-$('d').value=today();$('d').min=today();
+// ---------- Tag + Uhrzeit (einfache Auswahllisten, laufen auf jedem Handy) ----------
+function fillDays(){
+  const keep=$('d').value,t=today();
+  const ds=[];for(let i=0;i<14;i++)ds.push(addDays(t,i));
+  $('d').innerHTML=ds.map(x=>`<option value="${x}">${dayLabel(x)}</option>`).join('');
+  if(ds.includes(keep))$('d').value=keep;
+}
+fillDays();
+$('sh').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}"${h===20?' selected':''}>${pad(h)}</option>`).join('');
+$('sm').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i*5}">${pad(i*5)}</option>`).join('');
+const startMin=()=>(+$('sh').value)*60+(+$('sm').value);
 
 // ---------- Dauer ----------
 const durTxt=m=>{const h=Math.floor(m/60),r=m%60;return h?(h+' Std'+(r?' '+r+' Min':'')):r+' Min'};
@@ -187,14 +199,13 @@ $('dur').innerHTML=durs.map(m=>`<option value="${m}"${m===120?' selected':''}>${
 const PRE=[['Folge',45],['Film',120],['Langer Film',165],['Serienabend',180]];
 $('presets').innerHTML=PRE.map(([l,m])=>`<button type="button" data-m="${m}" aria-pressed="false">${l} · ${durTxt(m)}</button>`).join('');
 const calc=()=>{
-  const v=$('s').value,m=+$('dur').value;
+  const m=+$('dur').value;
   document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===m));
-  if(!v){$('end').textContent='Bitte eine Startzeit eingeben.';return}
-  const e=toMin(v)+m;
+  const e=startMin()+m;
   $('end').innerHTML=`Du schaust bis <b>${fmt(e)} Uhr</b>${e>=1440?' (nach Mitternacht)':''}`;
 };
 $('presets').addEventListener('click',ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;$('dur').value=b.dataset.m;calc()});
-$('s').addEventListener('input',calc);$('dur').addEventListener('change',calc);
+['sh','sm','dur'].forEach(id=>{$(id).addEventListener('change',calc);$(id).addEventListener('input',calc)});
 calc();
 
 // ---------- Ansichten ----------
@@ -206,7 +217,7 @@ const showLogin=()=>{tabs.forEach(t=>$('v-'+t).hidden=true);$('nav').hidden=true
 const status=txt=>{$('status').hidden=!txt;$('status').textContent=txt||''};
 
 // ---------- Logik ----------
-const st=r=>decs[r.id]?.s||'wait';
+const st=r=>(decs[r.id]&&decs[r.id].s)||'wait';
 const chip=s=>s==='ok'?'<span class="chip ok">Genehmigt</span>':s==='no'?'<span class="chip no">Abgelehnt</span>':'<span class="chip wait">Wartet</span>';
 const span=r=>[dayNo(r.d)*1440+r.s,dayNo(r.d)*1440+r.e];
 const clash=(r,pool)=>pool.filter(o=>o.id!==r.id&&st(o)!=='no').filter(o=>{const [a,b]=span(r),[c,d]=span(o);return a<d&&c<b});
@@ -253,18 +264,19 @@ function render(){
 
 function startApp(){
   unsubs.forEach(u=>u());unsubs=[];reqs=[];decs={};loaded={r:false,d:false};
-  me=auth.currentUser?.uid||null;
-  admin=!!(auth.currentUser?.email&&auth.currentUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
+  const cu=auth.currentUser;
+  me=cu?cu.uid:null;
+  admin=!!(cu&&cu.email&&cu.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
   $('nav').hidden=false;$('who').hidden=false;
   $('whoName').textContent=(admin?'Admin · ':'')+myName;
   $('t-admin').hidden=!admin;
   const last=store.get('tab');show(last==='admin'&&!admin?'book':(last||'book'));
   $('mine').innerHTML='<p class="empty">Lädt …</p>';
   const timer=setTimeout(()=>status('Die Daten lassen sich gerade nicht laden. Prüfe deine Internetverbindung.'),10000);
-  const fail=e=>{clearTimeout(timer);status(e?.code==='permission-denied'?'Kein Zugriff. Stimmen die Sicherheitsregeln in Firebase?':'Verbindung verloren. Seite neu laden.')};
+  const fail=e=>{clearTimeout(timer);status(e&&e.code==='permission-denied'?'Kein Zugriff. Stimmen die Sicherheitsregeln in Firebase?':'Verbindung verloren. Seite neu laden.')};
   unsubs.push(col('req').onSnapshot(s=>{
     clearTimeout(timer);status('');
-    reqs=s.docs.map(x=>({id:x.id,...x.data()})).filter(r=>r.d&&typeof r.s==='number'&&typeof r.e==='number');
+    reqs=s.docs.map(x=>Object.assign({id:x.id},x.data())).filter(r=>r.d&&typeof r.s==='number'&&typeof r.e==='number');
     loaded.r=true;render();
   },fail));
   unsubs.push(col('dec').onSnapshot(s=>{decs={};s.docs.forEach(x=>decs[x.id]=x.data());loaded.d=true;render()},fail));
@@ -293,7 +305,7 @@ $('loginForm').addEventListener('submit',async ev=>{
     myName=name;famCode=code;store.set('name',name);store.set('code',code);
     startApp();
   }catch(e){
-    const c=e?.code||'';
+    const c=(e&&e.code)||'';
     m.textContent=c.includes('wrong-password')||c.includes('invalid-credential')||c.includes('user-not-found')?'E-Mail oder Passwort falsch.':
       c.includes('operation-not-allowed')||c.includes('admin-restricted')?'Anmeldung ist in Firebase noch nicht eingeschaltet (Authentication → Anmeldemethode).':
       c.includes('unauthorized-domain')?'Diese Webseite ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).':
@@ -311,26 +323,25 @@ $('logout').addEventListener('click',async()=>{
 });
 
 // ---------- Buchen ----------
-$('form').addEventListener('submit',async ev=>{
-  ev.preventDefault();
+async function sendRequest(){
   const m=$('fmsg');m.className='msg err';
   if(!db||!famCode||!me){m.textContent='Bitte zuerst anmelden.';return}
   const d=$('d').value;
   if(!d){m.textContent='Bitte einen Tag wählen.';return}
-  if(!$('s').value){m.textContent='Bitte eine Startzeit eingeben.';return}
-  const s=toMin($('s').value),e=s+(+$('dur').value||120);
+  const s=startMin(),e=s+(+$('dur').value||120);
   if(dayNo(d)*1440+e<=nowMin()){m.textContent='Diese Zeit liegt schon in der Vergangenheit.';return}
   const r={u:me,nm:myName,d,s,e,n:$('n').value.trim().slice(0,80),at:Date.now()};
-  const c=clash({...r,id:'_'},reqs);
-  $('send').disabled=true;
+  const c=clash(Object.assign({},r,{id:'_'}),reqs);
+  $('send').disabled=true;m.className='msg';m.textContent='Wird gesendet …';
   try{
     await col('req').add(r);
     $('n').value='';
     if(c.length){m.className='msg warn';m.textContent='Gesendet. Achtung: überschneidet sich mit '+c.map(nm).join(', ')+'. Der Admin entscheidet.'}
     else{m.className='msg ok';m.textContent='Gesendet. Du siehst hier, sobald der Admin entschieden hat.'}
-  }catch(err){m.textContent=err?.code==='permission-denied'?'Speichern nicht erlaubt. Bitte neu anmelden.':'Konnte nicht speichern, bitte nochmal versuchen.'}
+  }catch(err){m.className='msg err';m.textContent=err&&err.code==='permission-denied'?'Speichern nicht erlaubt. Bitte neu anmelden.':'Konnte nicht speichern, bitte nochmal versuchen.'}
   $('send').disabled=false;
-});
+}
+$('form').addEventListener('submit',ev=>{ev.preventDefault();sendRequest()});
 
 // ---------- Knöpfe ----------
 document.addEventListener('click',async ev=>{
@@ -355,12 +366,12 @@ else{
   auth=firebase.auth();db=firebase.firestore();
   let first=true;
   auth.onAuthStateChanged(u=>{
-    me=u?.uid||null;
+    me=u?u.uid:null;
     if(!first)return;first=false;
     myName=store.get('name')||'';famCode=store.get('code');
     if(u&&myName&&famCode)startApp();else showLogin();
   });
-  setInterval(()=>{if(famCode)render()},60000);
+  setInterval(()=>{if(famCode){fillDays();render()}},60000);
 }
 }
 </script>
