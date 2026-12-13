@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fernsehzeit</title>
+<meta name="claude:search" content="Eine Handy-App für die Familie, um Zeiten für ein gemeinsames Streaming-Abo zu buchen. Jeder trägt Startzeit und ungefähre Filmlänge ein, die Endzeit wird ausgerechnet, und der Admin genehmigt oder lehnt Anfragen in einem Dashboard ab. Dunkles Design mit roten Akzenten, Wochenplan als Zeitleiste und Konfliktwarnung bei Überschneidungen. Ähnlich einem Raumbuchungs- oder Schichtplan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141414;--card:#1f1f1f;--card2:#2a2a2a;--ink:#fff;--mute:#a3a3a3;--acc:#e50914;--acc2:#f40612;--warn:#f5a623;--no:#6d6d6d;--line:#333}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(#000,var(--bg));padding:20px 16px 0;position:sticky;top:0;z-index:5}
+.wrap{max-width:720px;margin:0 auto}
+h1{font:400 46px/.9 'Bebas Neue',Impact,'Arial Narrow',sans-serif;margin:0 0 12px;color:var(--acc);letter-spacing:1px;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+nav{display:flex;gap:22px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 15px Inter,sans-serif;padding:10px 0;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+nav .badge{display:inline-block;background:var(--acc);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;margin-inline-start:4px}
+main{padding:18px 16px 60px}
+h2{font:700 20px/1.2 Inter,sans-serif;margin:28px 0 12px}
+h2:first-child{margin-top:4px}
+.card{background:var(--card);border-radius:8px;padding:16px;margin-bottom:10px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+input,textarea,select{width:100%;font:16px Inter,sans-serif;padding:12px;border:1px solid transparent;border-radius:4px;background:var(--card2);color:var(--ink);min-height:48px}
+input:focus,select:focus{border-color:var(--mute);outline:0}
+input::placeholder{color:#777}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 14px}
+.presets button{font:500 14px Inter,sans-serif;border:1px solid var(--line);background:none;color:var(--ink);border-radius:4px;padding:8px 12px;min-height:40px;cursor:pointer}
+.presets button[aria-pressed=true]{background:#fff;border-color:#fff;color:#000}
+.end{border-left:3px solid var(--acc);background:var(--card2);border-radius:4px;padding:12px 14px;margin-bottom:16px;font-size:15px;color:var(--mute)}
+.end b{font:700 22px Inter,sans-serif;color:var(--ink)}
+select:focus-visible,.presets button:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.f{margin-bottom:12px}
+.btn{font:700 16px Inter,sans-serif;border:0;border-radius:4px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--acc);color:#fff}
+.btn:hover{background:var(--acc2)}
+.btn.wide{width:100%}
+.btn.ghost{background:var(--card2);color:var(--ink)}
+.btn.ghost:hover{background:#3a3a3a}
+.btn.no{background:#fff;color:#000}
+.btn.no:hover{background:#ddd}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:14px;margin-top:10px;min-height:1.2em}
+.msg.warn{color:var(--warn)}.msg.err{color:#ff4d55}.msg.ok{color:#46d369}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.item .t{flex:1 1 180px}
+.item b{font:600 16px Inter,sans-serif}
+.sub{color:var(--mute);font-size:14px}
+.chip{font-size:12px;font-weight:700;border-radius:3px;padding:3px 8px;white-space:nowrap}
+.chip.ok{background:var(--acc);color:#fff}
+.chip.wait{border:1px solid var(--warn);color:var(--warn)}
+.chip.no{background:var(--card2);color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.conf{color:var(--warn);font-size:14px;margin-top:4px;width:100%}
+.day{margin-bottom:20px}
+.day h3{font:600 16px Inter,sans-serif;margin:0 0 6px;display:flex;justify-content:space-between}
+.track{position:relative;height:44px;background:var(--card);border-radius:4px;overflow:hidden}
+.track .hr{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.blk{position:absolute;top:6px;bottom:6px;border-radius:3px;font-size:12px;font-weight:700;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.blk.ok{background:var(--acc);color:#fff}
+.blk.wait{background:color-mix(in srgb,var(--warn) 18%,transparent);border:1px solid var(--warn);color:var(--ink)}
+.scale{position:relative;height:18px;font-size:12px;color:var(--mute)}
+.scale span{position:absolute;transform:translateX(-50%)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-inline-end:6px}
+.empty{color:var(--mute);font-size:15px;padding:6px 0}
+.note{background:var(--card2);border-left:3px solid var(--warn)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.btn{transition:background .15s,transform .1s}.btn:active{transform:scale(.98)}}</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Fernsehzeit</h1>
+  <nav role="tablist">
+    <button role="tab" id="t-book" aria-selected="true">Buchen</button>
+    <button role="tab" id="t-plan" aria-selected="false">Wochenplan</button>
+    <button role="tab" id="t-admin" aria-selected="false" hidden>Admin <span class="badge" id="badge" hidden>0</span></button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <div id="status" class="card note" hidden></div>
+
+  <section id="v-book">
+    <h2>Neue Anfrage</h2>
+    <form class="card" id="form">
+      <div class="f"><label for="d">Tag</label><input type="date" id="d" required></div>
+      <div class="row">
+        <div><label for="s">Von</label><input type="time" id="s" value="20:00" required></div>
+        <div><label for="dur">Wie lange etwa?</label><select id="dur"></select></div>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="end" id="end"></div>
+      <div class="f"><label for="n">Was schaust du? (optional)</label><input id="n" maxlength="80" placeholder="z. B. Serie, Folge 3–4"></div>
+      <button class="btn wide" id="send" type="submit">Anfrage senden</button>
+      <div class="msg" id="fmsg"></div>
+    </form>
+    <h2>Meine Anfragen</h2>
+    <div id="mine"><p class="empty">Lädt …</p></div>
+  </section>
+
+  <section id="v-plan" hidden>
+    <h2>Nächste 7 Tage</h2>
+    <div class="legend"><span><i style="background:var(--acc)"></i>Genehmigt</span><span><i style="border:1px solid var(--warn)"></i>Wartet auf Admin</span></div>
+    <div id="plan"></div>
+  </section>
+
+  <section id="v-admin" hidden>
+    <form id="lock" class="card">
+      <h2 id="lockT">Admin-Bereich gesperrt</h2>
+      <p class="sub" id="lockP">Gib dein Admin-Passwort ein.</p>
+      <div class="f"><label for="pw1">Passwort</label><input type="password" id="pw1" autocomplete="current-password"></div>
+      <div class="f" id="pw2box" hidden><label for="pw2">Passwort wiederholen</label><input type="password" id="pw2" autocomplete="new-password"></div>
+      <button class="btn wide" id="lockBtn" type="submit">Entsperren</button>
+      <button class="btn ghost wide" id="lockCancel" type="button" hidden style="margin-top:8px">Abbrechen</button>
+      <div class="msg" id="lmsg"></div>
+    </form>
+    <div id="adminBody" hidden>
+      <div class="acts" style="justify-content:flex-end"><button class="btn ghost" id="chpw" type="button">Passwort ändern</button><button class="btn ghost" id="relock" type="button">Sperren</button></div>
+      <h2>Offene Anfragen</h2>
+      <div id="pend"></div>
+      <h2>Entschieden</h2>
+      <div id="done"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const addDays=(iso,k)=>{const [y,m,d]=iso.split('-').map(Number);const x=new Date(y,m-1,d+k);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+const dayNo=iso=>{const [y,m,d]=iso.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+const fmt=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const dayLabel=iso=>{const [y,m,d]=iso.split('-').map(Number);const w=WD[new Date(y,m-1,d).getDay()];const t=today();return (iso===t?'Heute':iso===addDays(t,1)?'Morgen':w)+', '+d+'.'+m+'.'};
+
+let db=null,user=null,me=null,owner=false,canWrite=true;
+let reqs=[],decs={},names={},loaded={r:false,d:false};
+
+$('d').value=today();$('d').min=today();
+
+// Dauer
+const durTxt=m=>{const h=Math.floor(m/60),r=m%60;return h?(h+' Std'+(r?' '+r+' Min':'')):r+' Min'};
+const durs=[];for(let m=15;m<=360;m+=15)durs.push(m);
+$('dur').innerHTML=durs.map(m=>`<option value="${m}"${m===120?' selected':''}>${durTxt(m)}</option>`).join('');
+const PRE=[['Folge',45],['Film',120],['Langer Film',165],['Serienabend',180]];
+$('presets').innerHTML=PRE.map(([l,m])=>`<button type="button" data-m="${m}" aria-pressed="false">${l} · ${durTxt(m)}</button>`).join('');
+const calc=()=>{
+  const v=$('s').value,m=+$('dur').value;
+  document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===m));
+  if(!v){$('end').textContent='Bitte eine Startzeit eingeben.';return}
+  const s=toMin(v),e=s+m;
+  $('end').innerHTML=`Du schaust bis <b>${fmt(e)} Uhr</b>${e>=1440?' (nach Mitternacht)':''}`;
+};
+$('presets').addEventListener('click',ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;$('dur').value=b.dataset.m;calc()});
+$('s').addEventListener('input',calc);$('dur').addEventListener('change',calc);
+calc();
+
+// Tabs
+const tabs=['book','plan','admin'];
+const show=v=>{tabs.forEach(t=>{$('t-'+t).setAttribute('aria-selected',t===v);$('v-'+t).hidden=t!==v});try{localStorage.setItem('tab',v)}catch(e){}};
+tabs.forEach(t=>$('t-'+t).addEventListener('click',()=>show(t)));
+
+const status=(txt)=>{$('status').hidden=!txt;$('status').textContent=txt||''};
+
+const st=r=>decs[r.id]?.s||'wait';
+const chip=s=>s==='ok'?'<span class="chip ok">Genehmigt</span>':s==='no'?'<span class="chip no">Abgelehnt</span>':'<span class="chip wait">Wartet</span>';
+const span=r=>[dayNo(r.d)*1440+r.s,dayNo(r.d)*1440+r.e];
+const clash=(r,pool)=>pool.filter(o=>o.id!==r.id&&st(o)!=='no').filter(o=>{const [a,b]=span(r),[c,d]=span(o);return a<d&&c<b});
+const nm=id=>id===me?'Du':(names[id]||'Jemand');
+const when=r=>dayLabel(r.d)+' · '+fmt(r.s)+'–'+fmt(r.e)+(r.e>1440?' (bis nachts)':'');
+
+function render(){
+  if(!loaded.r||!loaded.d)return;
+  const now=dayNo(today())*1440+new Date().getHours()*60+new Date().getMinutes();
+  const live=reqs.filter(r=>span(r)[1]>now).sort((a,b)=>span(a)[0]-span(b)[0]);
+
+  // Meine
+  const mine=live.filter(r=>r.u===me);
+  $('mine').innerHTML=mine.length?mine.map(r=>`<div class="card item"><div class="t"><b>${esc(when(r))}</b>${r.n?`<div class="sub">${esc(r.n)}</div>`:''}</div>${chip(st(r))}<button class="btn ghost" data-del="${esc(r.id)}">Löschen</button></div>`).join(''):'<p class="empty">Noch keine Anfragen. Oben eintragen und abschicken.</p>';
+
+  // Plan
+  const t=today(),H0=8,H1=26,W=(H1-H0)*60;
+  const pos=m=>Math.max(0,Math.min(100,(m-H0*60)/W*100));
+  let html='';
+  for(let i=0;i<7;i++){
+    const iso=addDays(t,i),dn=dayNo(iso)*1440;
+    const items=live.filter(r=>st(r)!=='no').map(r=>({r,a:span(r)[0]-dn,b:span(r)[1]-dn})).filter(x=>x.b>H0*60&&x.a<H1*60);
+    const hrs=[12,16,20,24].map(h=>`<div class="hr" style="left:${pos(h*60)}%"></div>`).join('');
+    const blks=items.map(x=>{const l=pos(x.a),w=pos(x.b)-l;return `<div class="blk ${st(x.r)==='ok'?'ok':'wait'}" style="left:${l}%;width:${w}%" title="${esc(nm(x.r.u)+' '+fmt(x.r.s)+'–'+fmt(x.r.e))}">${esc(nm(x.r.u))}</div>`}).join('');
+    const free=items.filter(x=>st(x.r)==='ok').length;
+    html+=`<div class="day"><h3><span>${esc(dayLabel(iso))}</span><span class="sub">${items.length?items.length+' Eintr.':'frei'}</span></h3><div class="track">${hrs}${blks}</div>`+
+      (items.length?items.map(x=>`<div class="sub">${esc(fmt(x.r.s)+'–'+fmt(x.r.e))} · ${esc(nm(x.r.u))}${x.r.n?' · '+esc(x.r.n):''} ${st(x.r)==='ok'?'':'(wartet)'}</div>`).join(''):'')+'</div>';
+  }
+  $('plan').innerHTML='<div class="scale">'+[8,12,16,20,24].map(h=>`<span style="left:${pos(h*60)}%">${pad(h%24)}</span>`).join('')+'</div>'+html;
+
+  // Admin
+  if(owner){
+    const pend=live.filter(r=>st(r)==='wait');
+    $('badge').hidden=!pend.length;$('badge').textContent=pend.length;
+    $('pend').innerHTML=pend.length?pend.map(r=>{
+      const c=clash(r,live.filter(o=>st(o)==='ok'));
+      const cp=clash(r,live.filter(o=>st(o)==='wait'));
+      return `<div class="card item"><div class="t"><b>${esc(nm(r.u))}</b><div>${esc(when(r))}</div>${r.n?`<div class="sub">${esc(r.n)}</div>`:''}</div>
+      <div class="acts"><button class="btn" data-ok="${esc(r.id)}">Genehmigen</button><button class="btn no" data-no="${esc(r.id)}">Ablehnen</button></div>
+      ${c.length?`<div class="conf">Überschneidet sich mit genehmigt: ${c.map(o=>esc(nm(o.u)+' '+fmt(o.s)+'–'+fmt(o.e))).join(', ')}</div>`:''}
+      ${cp.length?`<div class="conf">Konkurriert mit offener Anfrage von ${cp.map(o=>esc(nm(o.u))).join(', ')}</div>`:''}</div>`}).join(''):'<p class="empty">Alles erledigt. Keine offenen Anfragen.</p>';
+    const done=live.filter(r=>st(r)!=='wait');
+    $('done').innerHTML=done.length?done.map(r=>`<div class="card item"><div class="t"><b>${esc(nm(r.u))}</b><div class="sub">${esc(when(r))}</div></div>${chip(st(r))}<button class="btn ghost" data-undo="${esc(r.id)}">Zurücksetzen</button></div>`).join(''):'<p class="empty">Noch nichts entschieden.</p>';
+  }
+}
+
+async function loadNames(){
+  if(!user)return;
+  const ids=[...new Set(reqs.map(r=>r.u))].filter(id=>id&&!(id in names));
+  if(!ids.length)return;
+  try{const ps=await user.profiles(ids);ids.forEach(id=>names[id]=ps?.[id]?.name||'Jemand');render()}catch(e){}
+}
+
+// Buchen
+$('form').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const m=$('fmsg');m.className='msg';
+  if(!db){m.className='msg err';m.textContent='Keine Verbindung zur Datenbank. Bist du bei Claude angemeldet?';return}
+  const d=$('d').value;
+  if(!d){m.className='msg err';m.textContent='Bitte einen Tag wählen.';return}
+  if(!$('s').value){m.className='msg err';m.textContent='Bitte eine Startzeit eingeben.';return}
+  const s=toMin($('s').value),e=s+(+$('dur').value||120);
+  const r={u:me,d,s,e,n:$('n').value.trim().slice(0,80),at:Date.now()};
+  const now=dayNo(today())*1440+new Date().getHours()*60+new Date().getMinutes();
+  if(dayNo(d)*1440+e<=now){m.className='msg err';m.textContent='Diese Zeit liegt schon in der Vergangenheit.';return}
+  const c=clash({...r,id:'_'},reqs);
+  $('send').disabled=true;
+  try{
+    await db.collection('req').add(r);
+    $('n').value='';
+    if(c.length){m.className='msg warn';m.textContent='Gesendet. Achtung: überschneidet sich mit '+c.map(o=>nm(o.u)).join(', ')+'. Der Admin entscheidet.'}
+    else{m.className='msg ok';m.textContent='Gesendet. Du siehst hier, sobald der Admin entschieden hat.'}
+  }catch(err){m.className='msg err';m.textContent=err?.code==='invalid_argument'?'Du hast keine Schreibrechte. Bitte den Admin, dich als Bearbeiter einzuladen.':'Konnte nicht speichern, bitte nochmal versuchen.'}
+  $('send').disabled=false;
+});
+
+// Klicks
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button[data-del],button[data-ok],button[data-no],button[data-undo]');
+  if(!b||!db)return;
+  b.disabled=true;
+  try{
+    if(b.dataset.del){
+      if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sicher?';b.disabled=false;return}
+      await db.doc('req/'+b.dataset.del).delete();
+    }
+    if(b.dataset.ok)await db.doc('dec/'+b.dataset.ok).set({s:'ok',at:Date.now()});
+    if(b.dataset.no)await db.doc('dec/'+b.dataset.no).set({s:'no',at:Date.now()});
+    if(b.dataset.undo)await db.doc('dec/'+b.dataset.undo).delete();
+  }catch(e){b.disabled=false;status('Das hat nicht geklappt. Bitte nochmal versuchen.')}
+});
+
+// Admin-Passwort (PBKDF2-Hash im privaten Bereich des Besitzers)
+let pwDoc=null,pwMode='enter';
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+// SHA-256 in reinem JS, damit es auf jedem Gerät gleich rechnet
+const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256(bytes){
+  const l=bytes.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(bytes);m[l]=0x80;
+  const dv=new DataView(m.buffer);dv.setUint32(n-4,l*8);dv.setUint32(n-8,Math.floor(l/0x20000000));
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const w=new Uint32Array(64);
+  const r=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(r(a,7)^r(a,18)^(a>>>3))+w[i-7]+(r(b,17)^r(b,19)^(b>>>10)))|0}
+    let [a,b,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){
+      const t1=(hh+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    h=[h[0]+a,h[1]+b,h[2]+c,h[3]+d,h[4]+e,h[5]+f,h[6]+g,h[7]+hh].map(x=>x|0);
+  }
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((x,i)=>ov.setUint32(i*4,x>>>0));return out;
+}
+async function hashPw(pw,salt){
+  const te=new TextEncoder();let x=sha256(te.encode(salt+':'+pw));const sb=te.encode(salt);
+  for(let i=0;i<20000;i++){const b=new Uint8Array(32+sb.length);b.set(x);b.set(sb,32);x=sha256(b);if(i%2000===1999)await new Promise(r=>setTimeout(r))}
+  return hex(x);
+}
+const pwRef=()=>db.doc('data/users/'+me+'/admin');
+let unlocked=false;
+const isUnlocked=()=>{if(unlocked)return true;try{return sessionStorage.getItem('adm')===me}catch(e){return false}};
+const setUnlocked=v=>{unlocked=v;try{v?sessionStorage.setItem('adm',me):sessionStorage.removeItem('adm')}catch(e){}};
+function lockUI(){
+  const un=isUnlocked()&&pwMode!=='change';
+  $('adminBody').hidden=!un;$('lock').hidden=un;
+  if(un)return;
+  const setNew=pwMode==='new'||pwMode==='change';
+  $('lockT').textContent=pwMode==='new'?'Admin-Passwort festlegen':pwMode==='change'?'Neues Passwort':'Admin-Bereich gesperrt';
+  $('lockP').textContent=setNew?'Mindestens 4 Zeichen. Damit kommt niemand an die Genehmigungen, selbst wenn er dein Handy hat.':'Gib dein Admin-Passwort ein.';
+  $('pw2box').hidden=!setNew;$('lockCancel').hidden=pwMode!=='change';
+  $('lockBtn').textContent=setNew?'Passwort speichern':'Entsperren';
+  $('pw1').autocomplete=setNew?'new-password':'current-password';
+}
+async function initPw(){
+  try{const s=await pwRef().get();pwDoc=s.exists?s.data():null}
+  catch(e){$('adminBody').hidden=true;$('lockBtn').disabled=true;$('lmsg').className='msg err';$('lmsg').textContent='Passwort konnte nicht geladen werden. Seite später neu öffnen.';return}
+  pwMode=pwDoc?.h?'enter':'new';lockUI();
+}
+$('lock').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const m=$('lmsg'),p1=$('pw1').value,p2=$('pw2').value;m.className='msg err';
+  $('lockBtn').disabled=true;
+  try{
+    if(pwMode==='enter'){
+      if(await hashPw(p1,pwDoc.salt)===pwDoc.h){setUnlocked(true);m.textContent='';$('pw1').value=''}
+      else{m.textContent='Falsches Passwort.';$('pw1').select()}
+    }else{
+      if(p1.length<4)m.textContent='Mindestens 4 Zeichen.';
+      else if(p1!==p2)m.textContent='Die Passwörter stimmen nicht überein.';
+      else{
+        const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+        pwDoc={h:await hashPw(p1,salt),salt,alg:'sha256x20000',at:Date.now()};
+        await pwRef().set(pwDoc);
+        setUnlocked(true);
+        pwMode='enter';$('pw1').value=$('pw2').value='';m.className='msg ok';m.textContent='';
+      }
+    }
+  }catch(e){m.textContent='Konnte nicht gespeichert werden, bitte nochmal versuchen.'}
+  $('lockBtn').disabled=false;lockUI();
+});
+$('relock').addEventListener('click',()=>{setUnlocked(false);pwMode='enter';lockUI()});
+$('chpw').addEventListener('click',()=>{pwMode='change';lockUI();$('pw1').focus()});
+$('lockCancel').addEventListener('click',()=>{pwMode='enter';$('lmsg').textContent='';lockUI()});
+
+// Start
+(async()=>{
+  try{show(localStorage.getItem('tab')||'book')}catch(e){}
+  const timer=setTimeout(()=>status('Die Daten lassen sich gerade nicht laden. Prüfe deine Verbindung.'),10000);
+  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  [db,user]=await Promise.all([use('db'),use('user')]);
+  if(!db){clearTimeout(timer);status('Bitte bei Claude anmelden, um Zeiten zu buchen. Der Admin muss dich dafür eingeladen haben.');$('mine').innerHTML='';$('send').disabled=true;return}
+  if(user){
+    me=await user.id();
+    owner=(await user.isOwner())??false;
+    const cw=await user.can('data.write');
+    if(cw===false){canWrite=false;$('send').disabled=true;$('fmsg').className='msg err';$('fmsg').textContent='Du kannst nur ansehen. Bitte den Admin, dich als Bearbeiter einzuladen.'}
+  }
+  if(owner&&me){$('t-admin').hidden=false;initPw()}else if(!$('v-admin').hidden)show('book');
+  const fail=e=>{clearTimeout(timer);status('Verbindung verloren. Seite später neu öffnen.')};
+  db.collection('req').onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(timer);status('')}
+    reqs=s.docs.map(x=>({id:x.id,...x.data()})).filter(r=>r.d&&typeof r.s==='number'&&typeof r.e==='number');
+    loaded.r=true;render();loadNames();
+  },fail);
+  db.collection('dec').onSnapshot(s=>{
+    decs={};s.docs.forEach(x=>decs[x.id]=x.data());loaded.d=true;render();
+  },fail);
+  setInterval(render,60000);
+})();
+}
+</script>
+</body>
+</html>
